@@ -12,6 +12,11 @@ public class Controlador
     public double BurstReset;        // tiempo en calma dentro de QUIESCENT [s]
     public EstadoAqm State;          // INACTIVE, QUIESCENT o ACTIVE
 
+    // Aporte acumulado de cada término del PI a la probabilidad de descarte (para los gráficos).
+    // Juntos forman aproximadamente DropProb (no incluyen la subida rápida de +0.02 ni los topes).
+    public double ProbI;             // parte integral:      suma de Alpha × error         (Ki)
+    public double ProbP;             // parte proporcional:  suma de Beta × cambio retardo (Kp)
+
     public Controlador()
     {
         Reset();
@@ -25,6 +30,8 @@ public class Controlador
         BurstAllowance = 0.0;
         BurstReset = 0.0;
         State = EstadoAqm.INACTIVE;
+        ProbI = 0.0;
+        ProbP = 0.0;
     }
 
     public void PasarAQuiescent()
@@ -50,8 +57,11 @@ public class Controlador
         }
         else
         {
-            // PI: término proporcional (error) + término sobre la variación del retardo
-            double p = Parametros.Alpha * (qdelay - refe) + Parametros.Beta * (qdelay - QdelayOld);
+            // PI: término sobre el error (integral, Alpha) + término sobre la variación del retardo (proporcional, Beta)
+            double pI = Parametros.Alpha * (qdelay - refe);
+            double pP = Parametros.Beta * (qdelay - QdelayOld);
+            double p = pI + pP;
+            double pSinEscalar = p;
             double dp = DropProb;
 
             // Auto-tuning extendido: la ganancia se escala según el nivel de congestión
@@ -69,13 +79,32 @@ public class Controlador
                 p = 0.02;
             dp += p;
 
+            // Para los gráficos: cada término recibe el mismo auto-tuning (y tope) que recibió p
+            if (pSinEscalar != 0)
+            {
+                double factor = p / pSinEscalar;
+                ProbI += pI * factor;
+                ProbP += pP * factor;
+            }
+
             if (qdelay < Config.LATENCY_LOW && QdelayOld < Config.LATENCY_LOW)
+            {
                 dp *= 0.98;                 // decaimiento exponencial
+                ProbI *= 0.98;
+                ProbP *= 0.98;
+            }
             else if (qdelay > Config.LATENCY_HIGH)
                 dp += 0.02;                 // subida rápida
 
             // Saturación (puede superar 1: se escala luego por tamaño de paquete)
             DropProb = Math.Min(Math.Max(dp, 0.0), Config.PROB_LOW * Config.MEAN_PKTSIZE / Config.MIN_PKTSIZE);
+        }
+
+        // Si no hay descarte (protección de ráfagas o probabilidad en 0), no hay aporte de ninguno
+        if (DropProb == 0)
+        {
+            ProbI = 0.0;
+            ProbP = 0.0;
         }
 
         bool quiet = qdelay < 0.5 * refe && QdelayOld < 0.5 * refe

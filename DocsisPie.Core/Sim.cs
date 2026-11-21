@@ -17,6 +17,7 @@ public class Sim
     // Historial para los gráficos: una muestra cada 10 ms (en Python, los deque h_t, h_qd, ...)
     public Queue<double> HT = new(), HQd = new(), HDp = new(), HQ = new(), HTput = new();
     public Queue<double> HErr = new();   // señal de error e = retardo − target [ms]
+    public Queue<double> HProbI = new(), HProbP = new();   // aporte integral (Ki) y proporcional (Kp) a la prob.
     private int maxMuestras;
 
     public Sim()
@@ -34,7 +35,7 @@ public class Sim
         Actuador = new Actuador(Controlador);
         NextUpdate = Parametros.TUpdateMs / 1000.0;
         maxMuestras = (int)(Config.VENTANA_S / (Config.DT * Config.MUESTREO_PASOS)) + 50;
-        foreach (var h in new[] { HT, HQd, HDp, HQ, HTput, HErr })
+        foreach (var h in new[] { HT, HQd, HDp, HQ, HTput, HErr, HProbI, HProbP })
             h.Clear();
     }
 
@@ -74,6 +75,8 @@ public class Sim
             // Señal de error: lo que se mide menos lo que se quiere (igual que en el PI del Controlador)
             Agregar(HErr, qdMs - Parametros.TargetMs);
             Agregar(HDp, Controlador.DropProb);
+            Agregar(HProbI, Controlador.ProbI);
+            Agregar(HProbP, Controlador.ProbP);
             Agregar(HQ, Proceso.Q / Config.MSS);
             Agregar(HTput, tput);
         }

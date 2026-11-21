@@ -19,6 +19,7 @@ public class Monitor : Form
     private readonly FormsPlot gRetardo = new();   // ax1: retardo de cola
     private readonly FormsPlot gError = new();     // señal de error e = retardo − target
     private readonly FormsPlot gProb = new();      // ax2: probabilidad de descarte
+    private readonly FormsPlot gPI = new();        // aporte integral (Ki) y proporcional (Kp) a la prob.
     private readonly FormsPlot gCola = new();      // ax3: cola en paquetes
 
     // --- Controles ---
@@ -52,32 +53,34 @@ public class Monitor : Form
     // =========================================================================
 
     /// <summary>
-    /// La ventana es una grilla de 6 filas:
-    /// título / retardo / error / prob. / cola / panel de controles.
+    /// La ventana es una grilla de 7 filas:
+    /// título / retardo / error / prob. / aporte I y P / cola / panel de controles.
     /// </summary>
     private void CrearPantalla()
     {
-        var grilla = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
+        var grilla = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7 };
         grilla.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));   // título
-        grilla.RowStyles.Add(new RowStyle(SizeType.Percent, 25));    // gráfico retardo
-        grilla.RowStyles.Add(new RowStyle(SizeType.Percent, 25));    // gráfico error
-        grilla.RowStyles.Add(new RowStyle(SizeType.Percent, 25));    // gráfico prob.
-        grilla.RowStyles.Add(new RowStyle(SizeType.Percent, 25));    // gráfico cola
+        grilla.RowStyles.Add(new RowStyle(SizeType.Percent, 20));    // gráfico retardo
+        grilla.RowStyles.Add(new RowStyle(SizeType.Percent, 20));    // gráfico error
+        grilla.RowStyles.Add(new RowStyle(SizeType.Percent, 20));    // gráfico prob.
+        grilla.RowStyles.Add(new RowStyle(SizeType.Percent, 20));    // gráfico aporte I y P
+        grilla.RowStyles.Add(new RowStyle(SizeType.Percent, 20));    // gráfico cola
         grilla.RowStyles.Add(new RowStyle(SizeType.Absolute, 6 * 32 + 12));   // controles (6 sliders)
 
         titulo.Dock = DockStyle.Fill;
         titulo.TextAlign = ContentAlignment.MiddleCenter;
         titulo.Font = new Font("Segoe UI", 10);
 
-        foreach (var g in new[] { gRetardo, gError, gProb, gCola })
+        foreach (var g in new[] { gRetardo, gError, gProb, gPI, gCola })
             g.Dock = DockStyle.Fill;
 
         grilla.Controls.Add(titulo, 0, 0);
         grilla.Controls.Add(gRetardo, 0, 1);
         grilla.Controls.Add(gError, 0, 2);
         grilla.Controls.Add(gProb, 0, 3);
-        grilla.Controls.Add(gCola, 0, 4);
-        grilla.Controls.Add(CrearPanelControles(), 0, 5);
+        grilla.Controls.Add(gPI, 0, 4);
+        grilla.Controls.Add(gCola, 0, 5);
+        grilla.Controls.Add(CrearPanelControles(), 0, 6);
         Controls.Add(grilla);
     }
 
@@ -94,8 +97,8 @@ public class Monitor : Form
         var izquierda = Columna(
             Slider("Target [ms]", 1, 50, 0.5, Parametros.TargetMs, v => Parametros.TargetMs = v),
             Slider("INTERVAL [ms]", 5, 50, 1, Parametros.TUpdateMs, v => Parametros.TUpdateMs = v),
-            Slider("A (alpha)", 0, 1.5, 0.01, Parametros.Alpha, v => Parametros.Alpha = v),
-            Slider("B (beta)", 0, 6, 0.05, Parametros.Beta, v => Parametros.Beta = v),
+            Slider("A (alpha) - Ki", 0, 1.5, 0.01, Parametros.Alpha, v => Parametros.Alpha = v),
+            Slider("B (beta) - Kp", 0, 6, 0.05, Parametros.Beta, v => Parametros.Beta = v),
             Slider("MAX_BURST [ms]", 0, 300, 2, Parametros.MaxBurstMs, v => Parametros.MaxBurstMs = v),
             Slider("Buffer [ms @MSR]", 20, 1000, 10, Parametros.BufferMs, v => Parametros.BufferMs = v));
 
@@ -209,6 +212,8 @@ public class Monitor : Form
         double[] dp = sim.HDp.ToArray();
         double[] q = sim.HQ.ToArray();
         double[] err = sim.HErr.ToArray();
+        double[] pI = sim.HProbI.ToArray();
+        double[] pP = sim.HProbP.ToArray();
         double bufPkts = Parametros.BufferMs / 1000.0 * Parametros.MsrMbps * 1e6 / 8.0 / Config.MSS;
 
         // Ventana de tiempo visible: los últimos 20 s
@@ -231,6 +236,8 @@ public class Monitor : Form
         Dibujar(gProb, t, dp, ScottPlot.Colors.Orange, "Prob. de descarte", x0, x1,
                 ymax: Math.Max(0.05, dp.Max() * 1.2));
 
+        DibujarPI(t, pI, pP, x0, x1);
+
         Dibujar(gCola, t, q, ScottPlot.Colors.Green, "Cola [paquetes]", x0, x1,
                 ymax: Math.Max(Math.Max(10, bufPkts * 1.05), q.Max() * 1.1),
                 lineaH: bufPkts, colorH: ScottPlot.Colors.Gray, xLabel: "Tiempo [s]");
@@ -240,6 +247,41 @@ public class Monitor : Form
         titulo.Text = $"t = {sim.T,5:F1} s   |   Throughput (último s): {sim.Throughput1s(),5:F1} Mbps   |   " +
                       $"Descartes totales: {sim.Proceso.Drops}   |   {estado}";
         titulo.Refresh();   // pintarlo ya (si no, Windows lo posterga mientras los gráficos se redibujan)
+    }
+
+    /// <summary>
+    /// Aporte de cada término del PI a la probabilidad de descarte: integral (Alpha) y proporcional (Beta).
+    /// Pueden ser negativos (un término "resta" probabilidad), por eso el eje Y puede bajar de 0.
+    /// </summary>
+    private void DibujarPI(double[] t, double[] pI, double[] pP, double x0, double x1)
+    {
+        var plot = gPI.Plot;
+        plot.Clear();
+
+        var curvaI = plot.Add.Scatter(t, pI);
+        curvaI.Color = ScottPlot.Colors.DarkRed;
+        curvaI.LineWidth = 1.5f;
+        curvaI.MarkerSize = 0;
+        curvaI.LegendText = "Integral (Ki)";
+
+        var curvaP = plot.Add.Scatter(t, pP);
+        curvaP.Color = ScottPlot.Colors.Teal;
+        curvaP.LineWidth = 1.5f;
+        curvaP.MarkerSize = 0;
+        curvaP.LegendText = "Proporcional (Kp)";
+
+        var cero = plot.Add.HorizontalLine(0);
+        cero.Color = ScottPlot.Colors.Black;
+        cero.LineWidth = 1f;
+        cero.LinePattern = ScottPlot.LinePattern.Dotted;
+
+        plot.ShowLegend(ScottPlot.Alignment.UpperRight);
+        plot.YLabel("Prob. de descarte (I y P)");
+
+        double ymax = Math.Max(0.05, Math.Max(pI.Max(), pP.Max()) * 1.2);
+        double ymin = Math.Min(0, Math.Min(pI.Min(), pP.Min()) * 1.2);
+        plot.Axes.SetLimits(x0, x1, ymin, ymax);
+        gPI.Refresh();
     }
 
     /// <summary>Dibuja una curva en un gráfico, con una línea horizontal opcional (referencia o buffer).</summary>
