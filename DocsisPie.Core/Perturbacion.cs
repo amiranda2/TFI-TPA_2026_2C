@@ -2,20 +2,6 @@ namespace DocsisPie.Core;
 
 /// <summary>
 /// Perturbación: caída de la capacidad del canal de subida.
-///
-/// Es un pulso rectangular que arranca cuando se tilda la casilla "Perturbación"
-/// (el Monitor guarda ese instante en PertInicioS) y dura PertDuracionS. Durante el pulso
-/// el canal solo puede sacar MSR × PertFactor. Fuera del pulso el canal no limita
-/// (capacidad infinita).
-///
-///     capacidad
-///        ∞  ─────────┐            ┌─────────
-///                    │            │
-///   MSR×f            └────────────┘
-///                  inicio    inicio+duración
-///
-/// Entra en la PLANTA (Proceso), en la parte que saca bytes de la cola:
-/// no toca al Controlador ni al Actuador. El lazo se entera solo porque la cola crece.
 /// </summary>
 public static class Perturbacion
 {
