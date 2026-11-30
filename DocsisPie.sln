@@ -5,8 +5,6 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DocsisPie.App", "DocsisPie.App\DocsisPie.App.csproj", "{7AE9D356-8600-40F7-8053-09093E444113}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DocsisPie.Consola", "DocsisPie.Consola\DocsisPie.Consola.csproj", "{AA435F44-1556-4C82-A355-A7D2FA49873B}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DocsisPie.Core", "DocsisPie.Core\DocsisPie.Core.csproj", "{FB51DE04-CF3A-4D3B-806D-256AC678B01B}"
 EndProject
 Global
@@ -18,10 +16,6 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{AA435F44-1556-4C82-A355-A7D2FA49873B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{AA435F44-1556-4C82-A355-A7D2FA49873B}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{AA435F44-1556-4C82-A355-A7D2FA49873B}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{AA435F44-1556-4C82-A355-A7D2FA49873B}.Release|Any CPU.Build.0 = Release|Any CPU
 		{FB51DE04-CF3A-4D3B-806D-256AC678B01B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{FB51DE04-CF3A-4D3B-806D-256AC678B01B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FB51DE04-CF3A-4D3B-806D-256AC678B01B}.Release|Any CPU.ActiveCfg = Release|Any CPU

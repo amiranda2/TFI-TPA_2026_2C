@@ -63,8 +63,6 @@ DocsisPie.sln
 │   ├── Controlador.cs       PI + auto-tuning + máquina de estados (A.2)
 │   ├── Actuador.cs          Descarte aleatorio de paquetes (A.3)
 │   └── Sim.cs               Lazo cerrado: conecta todo y guarda el historial
-├── DocsisPie.Consola/       Simulación en modo texto
-│   └── Program.cs
 └── DocsisPie.App/           Interfaz gráfica (WinForms + ScottPlot)
     ├── Program.cs
     └── Monitor.cs           Gráficos, sliders y botones
