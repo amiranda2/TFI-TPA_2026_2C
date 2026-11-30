@@ -22,6 +22,7 @@ public class Monitor : Form
     private readonly FormsPlot gKi = new();        // aporte integral (Ki) a la prob. de descarte
     private readonly FormsPlot gKp = new();        // aporte proporcional (Kp) a la prob. de descarte
     private readonly FormsPlot gCola = new();      // ax3: cola en paquetes
+    private readonly FormsPlot gPert = new();      // perturbación: retardo que agrega la caída del canal
 
     // Gráfico de la cola: oculto por ahora. Poner en true para volver a mostrarlo.
     private const bool MostrarCola = false;
@@ -34,6 +35,7 @@ public class Monitor : Form
     private readonly Button bReset = new() { Text = "Reiniciar" };
     private readonly Button bPausa = new() { Text = "Pausa" };
     private readonly CheckBox chkPie = new() { Text = "DOCSIS-PIE" };
+    private readonly CheckBox chkPert = new() { Text = "Perturbación" };
 
     // --- El loop ---
     private readonly System.Windows.Forms.Timer reloj = new() { Interval = Config.INTERVALO_MS };
@@ -63,7 +65,7 @@ public class Monitor : Form
     /// La ventana es una grilla de 3 filas: título / gráficos / panel de controles.
     /// Los gráficos van en dos columnas:
     ///   izquierda: retardo / error / prob. de descarte (y la cola, si MostrarCola = true)
-    ///   derecha:   aporte integral (Ki) / aporte proporcional (Kp)
+    ///   derecha:   aporte integral (Ki) / aporte proporcional (Kp) / perturbación
     /// </summary>
     private void CrearPantalla()
     {
@@ -86,7 +88,7 @@ public class Monitor : Form
         // Las dos columnas tienen la misma cantidad de filas, así Ki queda alineado con el retardo
         // y Kp con el error (a la derecha sobra lugar abajo)
         graficos.Controls.Add(ColumnaGraficos(izquierda, izquierda.Length), 0, 0);
-        graficos.Controls.Add(ColumnaGraficos(new[] { gKi, gKp }, izquierda.Length), 1, 0);
+        graficos.Controls.Add(ColumnaGraficos(new[] { gKi, gKp, gPert }, izquierda.Length), 1, 0);
 
         grilla.Controls.Add(titulo, 0, 0);
         grilla.Controls.Add(graficos, 0, 1);
@@ -111,12 +113,16 @@ public class Monitor : Form
         return col;
     }
 
-    /// <summary>Panel de abajo: dos columnas de sliders y una de botones (como en Python).</summary>
+    /// <summary>
+    /// Panel de abajo: tres columnas de sliders (controlador / planta / perturbación)
+    /// y una de botones.
+    /// </summary>
     private Control CrearPanelControles()
     {
-        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1 };
-        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140));
 
         // Cada slider recibe: texto, mínimo, máximo, paso, valor inicial y
@@ -136,6 +142,11 @@ public class Monitor : Form
             Slider("Flujos TCP", 1, 50, 1, Parametros.NFlows, v => Parametros.NFlows = (int)v),
             Slider("RTT base [ms]", 10, 200, 5, Parametros.RttMs, v => Parametros.RttMs = v));
 
+        // Perturbación: pulso de caída del canal. Arranca al tildar la casilla "Perturbación".
+        var perturbacion = Columna(
+            Slider("Duración [s]", 1, 60, 1, Parametros.PertDuracionS, v => Parametros.PertDuracionS = v),
+            Slider("Factor (×MSR)", 0.05, 1, 0.05, Parametros.PertFactor, v => Parametros.PertFactor = v));
+
         var botones = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown };
         bReset.Width = bPausa.Width = 110;
         bReset.Height = bPausa.Height = 32;
@@ -145,19 +156,27 @@ public class Monitor : Form
         botones.Controls.Add(bReset);
         botones.Controls.Add(bPausa);
         botones.Controls.Add(chkPie);
+        chkPert.Checked = Parametros.PertOn;
+        chkPert.AutoSize = true;
+        botones.Controls.Add(chkPert);
 
         panel.Controls.Add(izquierda, 0, 0);
         panel.Controls.Add(derecha, 1, 0);
-        panel.Controls.Add(botones, 2, 0);
+        panel.Controls.Add(perturbacion, 2, 0);
+        panel.Controls.Add(botones, 3, 0);
         return panel;
     }
 
-    /// <summary>Apila varios sliders uno debajo del otro.</summary>
+    /// <summary>Apila varios sliders uno debajo del otro (filas de 32 px que ocupan todo el ancho).</summary>
     private static Control Columna(params Control[] sliders)
     {
-        var col = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
-        foreach (var s in sliders)
-            col.Controls.Add(s);
+        var col = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = sliders.Length + 1, Margin = new Padding(0) };
+        for (int i = 0; i < sliders.Length; i++)
+        {
+            col.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+            col.Controls.Add(sliders[i], 0, i);
+        }
+        col.RowStyles.Add(new RowStyle(SizeType.Percent, 100));   // relleno abajo
         return col;
     }
 
@@ -169,10 +188,10 @@ public class Monitor : Form
     private static Control Slider(string texto, double min, double max, double paso,
                                   double inicial, Action<double> alCambiar)
     {
-        var fila = new TableLayoutPanel { Width = 500, Height = 32, ColumnCount = 3, Margin = new Padding(0) };
-        fila.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
+        var fila = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, Margin = new Padding(0) };
+        fila.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 115));
         fila.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        fila.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60));
+        fila.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 45));
 
         var etiqueta = new System.Windows.Forms.Label { Text = texto, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleRight };
         var valor = new System.Windows.Forms.Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
@@ -208,7 +227,11 @@ public class Monitor : Form
     // =========================================================================
     private void CrearBotones()
     {
-        bReset.Click += (_, _) => sim.Reset();
+        bReset.Click += (_, _) =>
+        {
+            chkPert.Checked = false;   // al reiniciar se corta cualquier pulso en curso
+            sim.Reset();
+        };
 
         bPausa.Click += (_, _) =>
         {
@@ -217,6 +240,13 @@ public class Monitor : Form
         };
 
         chkPie.CheckedChanged += (_, _) => Parametros.PieOn = chkPie.Checked;
+        // Perturbación: al tildar la casilla el pulso arranca AHORA (en el t actual)
+        chkPert.CheckedChanged += (_, _) =>
+        {
+            if (chkPert.Checked)
+                Parametros.PertInicioS = sim.T;
+            Parametros.PertOn = chkPert.Checked;
+        };
     }
 
     // =========================================================================
@@ -231,6 +261,11 @@ public class Monitor : Form
                 sim.Step();
         }
 
+        // Cuando pasa la duración del pulso, la casilla se destilda sola
+        // (así se puede volver a tildar para repetir la perturbación)
+        if (Parametros.PertOn && sim.T >= Parametros.PertInicioS + Parametros.PertDuracionS)
+            chkPert.Checked = false;
+
         if (sim.HT.Count == 0)
             return;
 
@@ -242,6 +277,7 @@ public class Monitor : Form
         double[] err = sim.HErr.ToArray();
         double[] pI = sim.HProbI.ToArray();
         double[] pP = sim.HProbP.ToArray();
+        double[] dPert = sim.HPert.ToArray();
         double bufPkts = Parametros.BufferMs / 1000.0 * Parametros.MsrMbps * 1e6 / 8.0 / Config.MSS;
 
         // Ventana de tiempo visible: los últimos 20 s
@@ -272,7 +308,13 @@ public class Monitor : Form
 
         Dibujar(gKp, t, pP, ScottPlot.Colors.Teal, "Prob. proporcional (Kp)", x0, x1,
                 ymax: Math.Max(0.01, pP.Max() * 1.2), ymin: Math.Min(0, pP.Min() * 1.2),
-                lineaH: 0, colorH: ScottPlot.Colors.Black, xLabel: "Tiempo [s]");
+                lineaH: 0, colorH: ScottPlot.Colors.Black);
+
+        // Perturbación: cuántos ms de retardo agrega la caída del canal (0 fuera del pulso)
+        Dibujar(gPert, t, dPert, ScottPlot.Colors.Brown, "Perturbación [ms]", x0, x1,
+                ymax: Math.Max(Parametros.TargetMs, dPert.Max() * 1.2),
+                xLabel: "Tiempo [s]",
+                textoCurva: "Retardo agregado por la caída del canal");
 
         if (MostrarCola)
             Dibujar(gCola, t, q, ScottPlot.Colors.Green, "Cola [paquetes]", x0, x1,
@@ -281,8 +323,12 @@ public class Monitor : Form
 
         // 4) Actualizar el título
         string estado = Parametros.PieOn ? $"Estado: {sim.Controlador.State}" : "Solo tail drop";
+        double quedan = Parametros.PertInicioS + Parametros.PertDuracionS - sim.T;
+        string pert = Perturbacion.Activa(sim.T)
+            ? $"PERTURBACIÓN ACTIVA (canal = {Parametros.MsrMbps * Parametros.PertFactor:0.#} Mbps, quedan {quedan:0} s)"
+            : "Perturbación: apagada";
         titulo.Text = $"t = {sim.T,5:F1} s   |   Throughput (último s): {sim.Throughput1s(),5:F1} Mbps   |   " +
-                      $"Descartes totales: {sim.Proceso.Drops}   |   {estado}";
+                      $"Descartes: {sim.Proceso.Drops}   |   {estado}   |   {pert}";
         titulo.Refresh();   // pintarlo ya (si no, Windows lo posterga mientras los gráficos se redibujan)
     }
 
@@ -304,6 +350,8 @@ public class Monitor : Form
         curva.Color = color;
         curva.LineWidth = 1.5f;
         curva.MarkerSize = 0;
+        if (leyenda)
+            curva.LegendText = textoCurva;
 
         if (lineaH.HasValue)
         {

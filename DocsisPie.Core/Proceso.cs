@@ -11,18 +11,25 @@ public class Proceso
     public List<Flow> Flows = new List<Flow>();             // los emisores TCP
     public double Served = 0.0;                             // bytes despachados desde la última muestra
     public int Drops = 0;                                   // total de descartes
+    public double Canal = double.PositiveInfinity;          // capacidad del canal en este paso [bytes/s] (perturbación)
 
     // Propiedades de solo lectura (en Python: @property). Se recalculan cada vez que se leen.
     public double Msr => Parametros.MsrMbps * 1e6 / 8.0;                                // [bytes/s]
     public double Peak => Math.Max(Parametros.PeakMbps, Parametros.MsrMbps) * 1e6 / 8.0; // [bytes/s]
     public double BufferSize => Parametros.BufferMs / 1000.0 * Msr;                     // [bytes]
 
-    /// <summary>Tiempo que tarda en vaciarse la cola: es la salida del proceso.</summary>
+    /// <summary>
+    /// Tiempo REAL que tarda en vaciarse la cola (el que sufre TCP en su RTT).
+    /// Usa las velocidades reales: si el canal está caído, ni el Peak ni el MSR
+    /// pueden superar la capacidad del canal.
+    /// </summary>
     public double RetardoCola()
     {
+        double peakReal = Math.Min(Peak, Canal);
+        double msrReal = Math.Min(Msr, Canal);
         if (Q <= Tokens)
-            return Q / Peak;
-        return (Q - Tokens) / Msr + Tokens / Peak;
+            return Q / peakReal;
+        return (Q - Tokens) / msrReal + Tokens / peakReal;
     }
 
     // --- Un paso de simulación (1 ms) ---------------------------------------
@@ -33,7 +40,8 @@ public class Proceso
         double peak = Peak;
         double bucket = Parametros.BurstKb * 1000.0;
         double bufferSize = BufferSize;
-        double rtt = Parametros.RttMs / 1000.0 + RetardoCola();
+        Canal = Perturbacion.Capacidad(t, msr);                    // perturbación: capacidad del canal ahora
+        double rtt = Parametros.RttMs / 1000.0 + RetardoCola();    // TCP ve el retardo con la velocidad real
 
         // Ajusta la cantidad de flujos al valor del panel
         int n = Parametros.NFlows;
@@ -96,8 +104,11 @@ public class Proceso
         }
 
         // Salida de la cola: shaper con token bucket (MSR) limitado por Peak Rate
+        // y por la capacidad del canal (perturbación). Lo que sale es lo MENOR entre:
+        //   lo que hay en la cola, el Peak Rate, el canal y los tokens (que imponen el MSR).
         Tokens = Math.Min(Tokens + msr * Config.DT, bucket);
-        double sv = Math.Min(Q, Math.Min(peak * Config.DT, Tokens));
+        double velSalida = Math.Min(peak, Canal);   // [bytes/s] sin pulso: Canal = ∞ y queda el Peak
+        double sv = Math.Min(Q, Math.Min(velSalida * Config.DT, Tokens));
         Q -= sv;
         Tokens -= sv;
         Served += sv;

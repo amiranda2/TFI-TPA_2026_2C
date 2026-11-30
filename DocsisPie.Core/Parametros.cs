@@ -20,4 +20,10 @@ public static class Parametros
     public static double RttMs = 50.0;        // RTT base (sin encolamiento)
     public static bool PieOn = true;          // DOCSIS-PIE activo / solo tail drop
     public static bool Pausa = false;
+
+    // --- Perturbación: caída de la capacidad del canal de subida (pulso rectangular) ---
+    public static bool PertOn = false;          // casilla "Perturbación"
+    public static double PertInicioS = 0.0;     // instante en que se tildó la casilla [s] (lo pone el Monitor)
+    public static double PertDuracionS = 10.0;  // cuánto dura [s]
+    public static double PertFactor = 0.2;      // capacidad = MSR × factor (0,2 = el 20 %; 0,5 = la mitad)
 }

@@ -18,6 +18,7 @@ public class Sim
     public Queue<double> HT = new(), HQd = new(), HDp = new(), HQ = new(), HTput = new();
     public Queue<double> HErr = new();   // señal de error e = retardo − target [ms]
     public Queue<double> HProbI = new(), HProbP = new();   // aporte integral (Ki) y proporcional (Kp) a la prob.
+    public Queue<double> HPert = new();   // perturbación: retardo agregado por la caída del canal [ms]
     private int maxMuestras;
 
     public Sim()
@@ -35,7 +36,7 @@ public class Sim
         Actuador = new Actuador(Controlador);
         NextUpdate = Parametros.TUpdateMs / 1000.0;
         maxMuestras = (int)(Config.VENTANA_S / (Config.DT * Config.MUESTREO_PASOS)) + 50;
-        foreach (var h in new[] { HT, HQd, HDp, HQ, HTput, HErr, HProbI, HProbP })
+        foreach (var h in new[] { HT, HQd, HDp, HQ, HTput, HErr, HProbI, HProbP, HPert })
             h.Clear();
     }
 
@@ -79,6 +80,9 @@ public class Sim
             Agregar(HProbP, Controlador.ProbP);
             Agregar(HQ, Proceso.Q / Config.MSS);
             Agregar(HTput, tput);
+            // Perturbación medida en retardo: real (con el canal caído) menos el que habría sin la caída.
+            // Fuera del pulso las dos cuentas son iguales y da 0.
+            Agregar(HPert, Proceso.RetardoCola() * 1000.0 - qdMs);
         }
     }
 
