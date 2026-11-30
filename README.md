@@ -37,6 +37,15 @@ Este trabajo modela DOCSIS-PIE como un sistema de control de **lazo cerrado** y 
 
 ---
 
+## Acceso rápido
+
+1. Descargar el archivo comprimido **TFI_K4521_-_Miranda_Ramos.zip** desde el siguiente link:
+   https://www.mediafire.com/file/qw5gyx06lxq6wda/TFI_K4521_-_Miranda_Ramos.zip/file
+2. Descomprimirlo.
+3. Ejecutar **DocsisPie.App.exe**.
+
+---
+
 ## Estructura del Proyecto
 
 ```
