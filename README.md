@@ -28,6 +28,15 @@ Este trabajo modela DOCSIS-PIE como un sistema de control de **lazo cerrado** y 
 
 ---
 
+## Requisitos
+
+- **Windows** (la aplicación gráfica usa Windows Forms).
+- **Visual Studio 2022 Community** (recomendado, gratuito) con la carga de trabajo **"Desarrollo de escritorio de .NET"**: permite abrir `DocsisPie.sln` y ejecutar con **F5**. Se descarga de https://visualstudio.microsoft.com/es/vs/community/
+- **.NET 7 SDK**: incluye todo lo necesario para compilar y ejecutar el proyecto, incluido el runtime de escritorio. Se descarga de https://dotnet.microsoft.com/download/dotnet/7.0 (columna **SDK**, versión x64).
+- Descargar la librería de gráficos **ScottPlot** desde NuGet.
+
+---
+
 ## Estructura del Proyecto
 
 ```
