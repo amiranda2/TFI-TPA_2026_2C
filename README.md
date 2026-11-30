@@ -1,6 +1,6 @@
 # Simulación de Controlador PI para AQM: DOCSIS-PIE (RFC 8034)
 
-**Trabajo Práctico Integrador — Teoría de Control — UTN FRBA**
+**Trabajo Práctico Integrador — Técnicas para la Automatización — UTN FRBA**
 
 - **Alumnos:** Ariel Miranda y Alejandro Lapa Ramos
 - **Curso:** K4521
