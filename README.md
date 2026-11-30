@@ -39,7 +39,7 @@ DocsisPie.sln
 │   ├── Parametros.cs        Parámetros ajustables desde el panel (A.1.1)
 │   ├── EstadoAqm.cs         Estados: INACTIVE, QUIESCENT, ACTIVE
 │   ├── Flow.cs              Un emisor TCP (ventana, umbral, reacción a pérdidas)
-│   ├── Proceso.cs           Planta: cola, shaper DOCSIS y emisores TCP
+│   ├── Proceso.cs           Proceso: cola, shaper DOCSIS y emisores TCP
 │   ├── Perturbacion.cs      Pulso de caída del canal
 │   ├── Sensor.cs            Estimación del retardo de cola
 │   ├── Controlador.cs       PI + auto-tuning + máquina de estados (A.2)
@@ -58,7 +58,7 @@ DocsisPie.sln
 
 ### Controles
 
-| Controlador | Planta | Perturbación |
+| Controlador | Proceso | Perturbación |
 |---|---|---|
 | Target [ms] (1–50) | MSR [Mbps] (1–50) | Duración [s] (1–60) |
 | INTERVAL [ms] (5–50) | Peak Rate [Mbps] (1–100) | Factor ×MSR (0,05–1) |
