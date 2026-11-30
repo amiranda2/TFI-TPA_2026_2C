@@ -3,7 +3,7 @@
 namespace DocsisPie.Consola;
 
 /// <summary>
-/// Punto de partida (equivale a simulacion_pie.py, pero sin ventana).
+/// Punto de partida de la versión de consola (sin ventana).
 /// Corre la simulación e imprime una línea por segundo simulado.
 /// A los 15 s aplica una perturbación: pasa de 5 a 20 flujos TCP.
 /// </summary>
@@ -28,7 +28,7 @@ public class Program
         Console.WriteLine("  t [s]  retardo [ms]  drop_prob  cola [paq]  tput [Mbps]  descartes  estado");
         Console.WriteLine("  -----  ------------  ---------  ----------  -----------  ---------  ---------");
 
-        // Este es EL LOOP: acá se ve explícito (en Python lo manejaba matplotlib)
+        // Este es EL LOOP
         while (sim.K < pasosTotales)
         {
             if (sim.K == pasoPerturbacion)

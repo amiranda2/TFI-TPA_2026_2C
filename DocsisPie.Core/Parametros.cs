@@ -1,8 +1,7 @@
 namespace DocsisPie.Core;
 
 /// <summary>
-/// Parámetros ajustables desde el panel. Equivale al diccionario P de config.py:
-/// donde Python escribe P["target_ms"], acá se escribe Parametros.TargetMs.
+/// Parámetros ajustables desde el panel (por ejemplo, Parametros.TargetMs).
 /// Son "static": hay una sola copia, compartida por todas las clases.
 /// </summary>
 public static class Parametros

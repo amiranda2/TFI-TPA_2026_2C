@@ -1,6 +1,6 @@
 namespace DocsisPie.Core;
 
-/// <summary>Sensor: estima el retardo de cola (RFC 8034, Apéndice A.2). Equivale a sensor.py.</summary>
+/// <summary>Sensor: estima el retardo de cola (RFC 8034, Apéndice A.2).</summary>
 public class Sensor
 {
     /// <summary>Retardo predicho [s] a partir del estado del token bucket.</summary>

@@ -2,7 +2,6 @@ namespace DocsisPie.Core;
 
 /// <summary>
 /// Lazo de control cerrado: conecta el proceso, el sensor, el controlador y el actuador.
-/// Equivale a sim.py.
 /// </summary>
 public class Sim
 {
@@ -14,7 +13,7 @@ public class Sim
     public Actuador Actuador = null!;
     public double NextUpdate;        // instante de la próxima ejecución del controlador [s]
 
-    // Historial para los gráficos: una muestra cada 10 ms (en Python, los deque h_t, h_qd, ...)
+    // Historial para los gráficos: una muestra cada 10 ms
     public Queue<double> HT = new(), HQd = new(), HDp = new(), HQ = new(), HTput = new();
     public Queue<double> HErr = new();   // señal de error e = retardo − target [ms]
     public Queue<double> HProbI = new(), HProbP = new();   // aporte integral (Ki) y proporcional (Kp) a la prob.
@@ -93,7 +92,7 @@ public class Sim
         return datos.Count > 0 ? datos.Average() : 0.0;
     }
 
-    /// <summary>Agrega una muestra y descarta la más vieja si se pasa del máximo (como deque(maxlen=...)).</summary>
+    /// <summary>Agrega una muestra y descarta la más vieja si se pasa del máximo.</summary>
     private void Agregar(Queue<double> h, double valor)
     {
         h.Enqueue(valor);

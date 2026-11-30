@@ -5,11 +5,10 @@ namespace DocsisPie.App;
 
 /// <summary>
 /// Monitor: muestra la simulación en gráficos y permite ajustarla desde un panel.
-/// Equivale a monitor.py. Es una ventana (Form) de Windows Forms.
+/// Es una ventana (Form) de Windows Forms.
 ///
-/// Diferencia importante con Python: acá EL LOOP SE VE. Es el Timer "reloj":
-/// cada 30 ms llama a Reloj_Tick, que avanza la simulación y redibuja.
-/// (En Python ese loop estaba escondido dentro de FuncAnimation.)
+/// EL LOOP es el Timer "reloj": cada 30 ms llama a Reloj_Tick,
+/// que avanza la simulación y redibuja.
 /// </summary>
 public class Monitor : Form
 {
@@ -181,7 +180,7 @@ public class Monitor : Form
     }
 
     /// <summary>
-    /// Arma un slider con su texto a la izquierda y su valor a la derecha (equivale a mk_slider).
+    /// Arma un slider con su texto a la izquierda y su valor a la derecha.
     /// Detalle: el TrackBar de Windows solo maneja enteros, así que cuenta "pasos":
     /// valor = mínimo + pasos × paso.
     /// </summary>
@@ -213,7 +212,7 @@ public class Monitor : Form
         {
             double v = Leer();
             valor.Text = v.ToString("0.##");
-            alCambiar(v);              // escribe en Parametros (como P.__setitem__ en Python)
+            alCambiar(v);              // escribe en Parametros
         };
 
         fila.Controls.Add(etiqueta, 0, 0);
@@ -223,7 +222,7 @@ public class Monitor : Form
     }
 
     // =========================================================================
-    // Botones (equivalen a on_reset, on_pausa y on_chk)
+    // Botones
     // =========================================================================
     private void CrearBotones()
     {
@@ -250,7 +249,7 @@ public class Monitor : Form
     }
 
     // =========================================================================
-    // EL LOOP: se ejecuta cada INTERVALO_MS (equivale a update() de monitor.py)
+    // EL LOOP: se ejecuta cada INTERVALO_MS
     // =========================================================================
     private void Reloj_Tick(object? sender, EventArgs e)
     {

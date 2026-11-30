@@ -1,7 +1,7 @@
 namespace DocsisPie.Core;
 
 /// <summary>
-/// Constantes de la simulación y de DOCSIS-PIE (equivale a la primera parte de config.py).
+/// Constantes de la simulación y de DOCSIS-PIE.
 /// "const" = no cambian nunca.
 /// </summary>
 public static class Config

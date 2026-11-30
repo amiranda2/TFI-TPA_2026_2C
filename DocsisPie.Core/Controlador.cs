@@ -2,7 +2,6 @@ namespace DocsisPie.Core;
 
 /// <summary>
 /// Controlador: PI discreto y máquina de estados de DOCSIS-PIE (RFC 8034, Apéndice A.2).
-/// Equivale a controlador.py.
 /// </summary>
 public class Controlador
 {

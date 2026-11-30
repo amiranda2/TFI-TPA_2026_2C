@@ -2,7 +2,6 @@ namespace DocsisPie.Core;
 
 /// <summary>
 /// Proceso (planta): cola, shaper DOCSIS y emisores TCP, sin sistema de control.
-/// Equivale a proceso.py.
 /// </summary>
 public class Proceso
 {
@@ -13,7 +12,7 @@ public class Proceso
     public int Drops = 0;                                   // total de descartes
     public double Canal = double.PositiveInfinity;          // capacidad del canal en este paso [bytes/s] (perturbación)
 
-    // Propiedades de solo lectura (en Python: @property). Se recalculan cada vez que se leen.
+    // Propiedades de solo lectura. Se recalculan cada vez que se leen.
     public double Msr => Parametros.MsrMbps * 1e6 / 8.0;                                // [bytes/s]
     public double Peak => Math.Max(Parametros.PeakMbps, Parametros.MsrMbps) * 1e6 / 8.0; // [bytes/s]
     public double BufferSize => Parametros.BufferMs / 1000.0 * Msr;                     // [bytes]

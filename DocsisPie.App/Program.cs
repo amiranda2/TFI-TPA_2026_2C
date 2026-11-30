@@ -3,7 +3,7 @@ using DocsisPie.Core;
 namespace DocsisPie.App;
 
 /// <summary>
-/// Punto de partida de la versión gráfica (equivale a simulacion_pie.py).
+/// Punto de partida de la versión gráfica.
 /// Crea la simulación y la ventana Monitor, y le entrega el control a Windows.
 /// </summary>
 static class Program

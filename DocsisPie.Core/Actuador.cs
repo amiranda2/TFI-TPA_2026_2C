@@ -2,7 +2,6 @@ namespace DocsisPie.Core;
 
 /// <summary>
 /// Actuador: convierte DropProb en descartes de paquetes (RFC 8034, Apéndice A.3).
-/// Equivale a actuador.py.
 /// </summary>
 public class Actuador
 {
