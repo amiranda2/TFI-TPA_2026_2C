@@ -34,7 +34,8 @@ public class Monitor : Form
     private readonly Button bReset = new() { Text = "Reiniciar" };
     private readonly Button bPausa = new() { Text = "Pausa" };
     private readonly CheckBox chkPie = new() { Text = "DOCSIS-PIE" };
-    private readonly CheckBox chkPert = new() { Text = "Perturbación" };
+    private readonly Button bIniciarPert = new() { Text = "Iniciar perturbación" };
+    private readonly Button bDetenerPert = new() { Text = "Detener perturbación", Enabled = false };
     private readonly EtiquetaSinParpadeo lblBanda = new();   // porcentajes de la banda (debajo de "Factor")
     private int cuadrosBanda;                                // para actualizar los porcentajes ~3 veces por segundo
 
@@ -163,9 +164,8 @@ public class Monitor : Form
             Slider("Flujos TCP", 1, 50, 1, Parametros.NFlows, v => Parametros.NFlows = (int)v),
             Slider("RTT base [ms]", 10, 200, 5, Parametros.RttMs, v => Parametros.RttMs = v));
 
-        // Perturbación: pulso de caída del canal. Arranca al tildar la casilla "Perturbación".
+        // Perturbación: caída del canal. Dura indefinidamente: se inicia y se detiene con los botones "Iniciar perturbación" y "Detener perturbación".
         var perturbacion = Columna(
-            Slider("Duración [s]", 1, 60, 1, Parametros.PertDuracionS, v => Parametros.PertDuracionS = v),
             Slider("Factor (×MSR)", 0.05, 1, 0.05, Parametros.PertFactor, v => Parametros.PertFactor = v));
 
         // Debajo de "Factor": porcentaje del tiempo dentro, arriba y abajo de la banda
@@ -174,21 +174,20 @@ public class Monitor : Form
         lblBanda.Size = new Size(240, 104);
         lblBanda.TextAlign = ContentAlignment.MiddleCenter;
         lblBanda.Font = new Font("Segoe UI", 9);
-        perturbacion.Controls.Add(lblBanda, 0, 2);   // fila libre de la columna (la de relleno)
+        perturbacion.Controls.Add(lblBanda, 0, 1);   // fila libre de la columna (la de relleno)
         ActualizarBanda();
 
         var botones = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown };
-        bReset.Width = bPausa.Width = 110;
-        bReset.Height = bPausa.Height = 32;
+        bReset.Width = bPausa.Width = bIniciarPert.Width = bDetenerPert.Width = 130;
+        bReset.Height = bPausa.Height = bIniciarPert.Height = bDetenerPert.Height = 32;
         chkPie.Checked = Parametros.PieOn;
         chkPie.AutoSize = true;
         chkPie.Visible = MostrarCasillaPie;
         botones.Controls.Add(bReset);
         botones.Controls.Add(bPausa);
         botones.Controls.Add(chkPie);
-        chkPert.Checked = Parametros.PertOn;
-        chkPert.AutoSize = true;
-        botones.Controls.Add(chkPert);
+        botones.Controls.Add(bIniciarPert);
+        botones.Controls.Add(bDetenerPert);
 
         panel.Controls.Add(izquierda, 0, 0);
         panel.Controls.Add(derecha, 1, 0);
@@ -259,7 +258,7 @@ public class Monitor : Form
     {
         bReset.Click += (_, _) =>
         {
-            chkPert.Checked = false;   // al reiniciar se corta cualquier pulso en curso
+            PonerPerturbacion(false);   // al reiniciar se apaga la perturbación
             sim.Reset();
         };
 
@@ -270,13 +269,20 @@ public class Monitor : Form
         };
 
         chkPie.CheckedChanged += (_, _) => Parametros.PieOn = chkPie.Checked;
-        // Perturbación: al tildar la casilla el pulso arranca AHORA (en el t actual)
-        chkPert.CheckedChanged += (_, _) =>
-        {
-            if (chkPert.Checked)
-                Parametros.PertInicioS = sim.T;
-            Parametros.PertOn = chkPert.Checked;
-        };
+        // Perturbación: dura indefinidamente, desde "Iniciar" hasta "Detener"
+        bIniciarPert.Click += (_, _) => PonerPerturbacion(true);
+        bDetenerPert.Click += (_, _) => PonerPerturbacion(false);
+    }
+
+    /// <summary>
+    /// Inicia o detiene la perturbación. Solo uno de los dos botones queda habilitado:
+    /// con la perturbación detenida se puede iniciar, y con la perturbación activa se puede detener.
+    /// </summary>
+    private void PonerPerturbacion(bool iniciada)
+    {
+        Parametros.PertOn = iniciada;
+        bIniciarPert.Enabled = !iniciada;
+        bDetenerPert.Enabled = iniciada;
     }
 
     // =========================================================================
@@ -290,11 +296,6 @@ public class Monitor : Form
             for (int i = 0; i < Config.PASOS_POR_FRAME; i++)
                 sim.Step();
         }
-
-        // Cuando pasa la duración del pulso, la casilla se destilda sola
-        // (así se puede volver a tildar para repetir la perturbación)
-        if (Parametros.PertOn && sim.T >= Parametros.PertInicioS + Parametros.PertDuracionS)
-            chkPert.Checked = false;
 
         if (sim.HT.Count == 0)
             return;
@@ -363,9 +364,8 @@ public class Monitor : Form
 
         // 4) Actualizar el título
         string estado = Parametros.PieOn ? $"Estado: {sim.Controlador.State}" : "Solo tail drop";
-        double quedan = Parametros.PertInicioS + Parametros.PertDuracionS - sim.T;
         string pert = Perturbacion.Activa(sim.T)
-            ? $"PERTURBACIÓN ACTIVA (canal = {Parametros.MsrMbps * Parametros.PertFactor:0.#} Mbps, quedan {quedan:0} s)"
+            ? $"PERTURBACIÓN ACTIVA (canal = {Parametros.MsrMbps * Parametros.PertFactor:0.#} Mbps)"
             : "Perturbación: apagada";
         titulo.Text = $"t = {sim.T,5:F1} s   |   Throughput (último s): {sim.Throughput1s(),5:F1} Mbps   |   " +
                       $"Descartes: {sim.Proceso.Drops}   |   {estado}   |   {pert}";
