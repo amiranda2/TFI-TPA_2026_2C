@@ -58,7 +58,7 @@ DocsisPie.sln
 │   ├── EstadoAqm.cs         Estados: INACTIVE, QUIESCENT, ACTIVE
 │   ├── Flow.cs              Un emisor TCP (ventana, umbral, reacción a pérdidas)
 │   ├── Proceso.cs           Proceso: cola, shaper DOCSIS y emisores TCP
-│   ├── Perturbacion.cs      Pulso de caída del canal
+│   ├── Perturbacion.cs      Caída del canal (se inicia y detiene con botones)
 │   ├── Sensor.cs            Estimación del retardo de cola
 │   ├── Controlador.cs       PI + auto-tuning + máquina de estados (A.2)
 │   ├── Actuador.cs          Descarte aleatorio de paquetes (A.3)
@@ -76,14 +76,18 @@ DocsisPie.sln
 
 | Controlador | Proceso | Perturbación |
 |---|---|---|
-| Target [ms] (1–50) | MSR [Mbps] (1–50) | Duración [s] (1–60) |
-| INTERVAL [ms] (5–50) | Peak Rate [Mbps] (1–100) | Factor ×MSR (0,05–1) |
-| A (alpha) – Ki (0–1,5) | Max Burst [KB] (10–5000) | Casilla **Perturbación** |
+| Target [ms] (1–50) | MSR [Mbps] (1–50) | Factor ×MSR (0,05–1) |
+| INTERVAL [ms] (5–50) | Peak Rate [Mbps] (1–100) | Botón **Iniciar perturbación** |
+| A (alpha) – Ki (0–1,5) | Max Burst [KB] (10–5000) | Botón **Detener perturbación** |
 | B (beta) – Kp (0–6) | Flujos TCP (1–50) | |
 | MAX_BURST [ms] (0–300) | RTT base [ms] (10–200) | |
 | Buffer [ms @MSR] (20–1000) | | |
 
 Botones: **Reiniciar** (vuelve a t = 0) y **Pausa / Reanudar**.
+
+La perturbación no tiene un tiempo fijo: la duración se maneja con los botones. Empieza al tocar **Iniciar perturbación** y dura hasta tocar **Detener perturbación**. Cuando uno de los dos botones está habilitado, el otro queda deshabilitado.
+
+El recuadro azul muestra cuánto tiempo estuvo el retardo dentro de la banda de 5–20 ms (empieza a medir a los 5 s): el porcentaje dentro, arriba de 20 ms y abajo de 5 ms, y el retardo promedio.
 
 El título muestra el tiempo simulado, el throughput del último segundo, los descartes totales, el estado del AQM y el estado de la perturbación.
 
